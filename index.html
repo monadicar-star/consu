@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; background: #0f172a; color: white; margin: 0; padding: 16px; }
+  h1 { text-align: center; font-size: 18px; color: #fbbf24; margin-bottom: 4px; }
+  .subtitle { text-align: center; font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+
+  .scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .score-card { border-radius: 12px; padding: 14px; text-align: center; }
+  .score-card.pa { background: #1e3a5f; border: 2px solid #3b82f6; }
+  .score-card.pb { background: #1a3a2a; border: 2px solid #22c55e; }
+  .score-card.pc { background: #3a1a2a; border: 2px solid #ec4899; }
+  .score-card .label { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+  .score-card.pa .label { color: #93c5fd; }
+  .score-card.pb .label { color: #86efac; }
+  .score-card.pc .label { color: #f9a8d4; }
+  .score-card .pts { font-size: 36px; font-weight: bold; }
+  .score-card.pa .pts { color: #3b82f6; }
+  .score-card.pb .pts { color: #22c55e; }
+  .score-card.pc .pts { color: #ec4899; }
+  .score-card .star { font-size: 20px; color: #fbbf24; visibility: hidden; }
+  .score-card.leader .star { visibility: visible; }
+  .score-card.leader { transform: scale(1.04); }
+
+  .series { background: #1e293b; border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .series-title { padding: 10px 14px; font-size: 14px; font-weight: bold; }
+  .sa .series-title { background: #1e3a5f; color: #93c5fd; }
+  .sb .series-title { background: #14532d; color: #86efac; }
+  .sc .series-title { background: #4a1d2e; color: #f9a8d4; }
+  .sd .series-title { background: #3b1f00; color: #fcd34d; }
+
+  .q-row { display: grid; grid-template-columns: 60px 1fr 1fr 1fr; border-top: 1px solid #334155; }
+  .q-row:first-of-type { border-top: none; }
+  .q-id { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: #94a3b8; padding: 10px 0; }
+  .q-btn { border: none; cursor: pointer; padding: 12px 4px; font-size: 13px; font-weight: bold; transition: background 0.15s; border-left: 1px solid #334155; }
+  .q-btn.pa-btn { background: #0f172a; color: #3b82f6; }
+  .q-btn.pb-btn { background: #0f172a; color: #22c55e; }
+  .q-btn.pc-btn { background: #0f172a; color: #ec4899; }
+  .q-btn.pa-btn:hover { background: #1e3a5f; }
+  .q-btn.pb-btn:hover { background: #1a3a2a; }
+  .q-btn.pc-btn:hover { background: #3a1a2a; }
+  .q-btn.active-pa { background: #1d4ed8; color: white; }
+  .q-btn.active-pb { background: #16a34a; color: white; }
+  .q-btn.active-pc { background: #be185d; color: white; }
+
+  .col-header { display: grid; grid-template-columns: 60px 1fr 1fr 1fr; background: #0f172a; border-top: 1px solid #334155; border-bottom: 1px solid #334155; }
+  .col-header div { text-align: center; padding: 6px 0; font-size: 11px; color: #64748b; }
+
+  .reset-btn { display: block; margin: 12px auto 0; background: #334155; color: #94a3b8; border: none; border-radius: 8px; padding: 8px 20px; font-size: 12px; cursor: pointer; }
+  .reset-btn:hover { background: #475569; }
+</style>
+</head>
+<body>
+
+<h1>★ Concurso de Matemáticas ★</h1>
+<p class="subtitle">Quintos Grados — Haz clic para dar el punto al paralelo ganador</p>
+
+<div class="scoreboard">
+  <div class="score-card pa" id="card-A">
+    <div class="star">★</div>
+    <div class="label">5° A</div>
+    <div class="pts" id="pts-A">0</div>
+  </div>
+  <div class="score-card pb" id="card-B">
+    <div class="star">★</div>
+    <div class="label">5° B</div>
+    <div class="pts" id="pts-B">0</div>
+  </div>
+  <div class="score-card pc" id="card-C">
+    <div class="star">★</div>
+    <div class="label">5° C</div>
+    <div class="pts" id="pts-C">0</div>
+  </div>
+</div>
+
+<div id="board"></div>
+<button class="reset-btn" onclick="resetAll()">🔄 Reiniciar todo</button>
+
+<script>
+var state = {};
+var cats = [
+  {id:'A', label:'Serie A', cls:'sa'},
+  {id:'B', label:'Serie B', cls:'sb'},
+  {id:'C', label:'Serie C', cls:'sc'},
+  {id:'D', label:'Serie D', cls:'sd'}
+];
+
+cats.forEach(function(cat) {
+  for (var i = 1; i <= 5; i++) {
+    state[cat.id + i] = null;
+  }
+});
+
+function buildBoard() {
+  var board = document.getElementById('board');
+  board.innerHTML = '';
+
+  cats.forEach(function(cat) {
+    var div = document.createElement('div');
+    div.className = 'series ' + cat.cls;
+
+    var title = document.createElement('div');
+    title.className = 'series-title';
+    title.textContent = cat.label;
+    div.appendChild(title);
+
+    var header = document.createElement('div');
+    header.className = 'col-header';
+    header.innerHTML = '<div>Pregunta</div><div style="color:#93c5fd">5° A</div><div style="color:#86efac">5° B</div><div style="color:#f9a8d4">5° C</div>';
+    div.appendChild(header);
+
+    for (var i = 1; i <= 5; i++) {
+      (function(cat, i) {
+        var qk = cat.id + i;
+        var row = document.createElement('div');
+        row.className = 'q-row';
+
+        var qid = document.createElement('div');
+        qid.className = 'q-id';
+        qid.textContent = qk;
+        row.appendChild(qid);
+
+        ['A','B','C'].forEach(function(p) {
+          var btn = document.createElement('button');
+          btn.id = 'btn-' + qk + '-' + p;
+          btn.className = 'q-btn p' + p.toLowerCase() + '-btn';
+          btn.textContent = '5° ' + p;
+          btn.onclick = function() { toggle(qk, p); };
+          row.appendChild(btn);
+        });
+
+        div.appendChild(row);
+        renderRow(qk);
+      })(cat, i);
+    }
+
+    board.appendChild(div);
+  });
+}
+
+function toggle(qk, p) {
+  if (state[qk] === p) {
+    state[qk] = null;
+  } else {
+    state[qk] = p;
+  }
+  renderRow(qk);
+  updateScores();
+}
+
+function renderRow(qk) {
+  var winner = state[qk];
+  ['A','B','C'].forEach(function(p) {
+    var btn = document.getElementById('btn-' + qk + '-' + p);
+    if (!btn) return;
+    btn.className = 'q-btn p' + p.toLowerCase() + '-btn';
+    if (winner === p) {
+      btn.className = 'q-btn active-p' + p.toLowerCase();
+      btn.textContent = '✓ 5° ' + p;
+    } else {
+      btn.textContent = '5° ' + p;
+    }
+  });
+}
+
+function updateScores() {
+  var totals = {A:0, B:0, C:0};
+  Object.keys(state).forEach(function(k) {
+    if (state[k]) totals[state[k]]++;
+  });
+  ['A','B','C'].forEach(function(p) {
+    document.getElementById('pts-' + p).textContent = totals[p];
+  });
+  var max = Math.max(totals.A, totals.B, totals.C);
+  ['A','B','C'].forEach(function(p) {
+    var card = document.getElementById('card-' + p);
+    if (max > 0 && totals[p] === max) {
+      card.classList.add('leader');
+    } else {
+      card.classList.remove('leader');
+    }
+  });
+}
+
+function resetAll() {
+  if (!confirm('¿Reiniciar todos los puntos?')) return;
+  Object.keys(state).forEach(function(k) { state[k] = null; });
+  buildBoard();
+  updateScores();
+}
+
+buildBoard();
+updateScores();
+</script>
+</body>
+</html>
